@@ -158,6 +158,10 @@ window.addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
 
 engine.runRenderLoop(()=>{
   const dt=Math.min(engine.getDeltaTime()/1000,0.04);
+  traffic.forEach(t=>{
+    t.mesh.position.z+=t.speed*dt;
+    if(t.mesh.position.z>215)t.mesh.position.z=-215;
+  });
   if(driving){
     const forward=keys.w||keys.arrowup, brake=keys.s||keys.arrowdown;
     const left=keys.a||keys.arrowleft, right=keys.d||keys.arrowright;
