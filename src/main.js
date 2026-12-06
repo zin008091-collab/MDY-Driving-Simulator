@@ -76,6 +76,18 @@ for(let side of [-1,1]) for(let z=-180;z<190;z+=28){
   const crown=MeshBuilder.CreateSphere("tree-crown",{diameter:4.5,segments:8},scene);
   crown.position.set(x,4,z); crown.material=leafMat;
 }
+// Lightweight traffic vehicles for the first city prototype
+const trafficMats = ["#d9d9d2", "#26394a", "#b34b32", "#d5ad54"].map((c,i)=>mat("traffic-"+i,c,0.4));
+const traffic=[];
+for(let i=0;i<8;i++){
+  const lane=i%2===0?-3.2:3.2;
+  const t=MeshBuilder.CreateBox("traffic-car-"+i,{width:1.75,height:0.72,depth:3.5},scene);
+  t.position.set(lane,0.58,-175+i*48);
+  t.material=trafficMats[i%trafficMats.length];
+  const cabin=MeshBuilder.CreateBox("traffic-cabin-"+i,{width:1.42,height:0.55,depth:1.65},scene);
+  cabin.parent=t; cabin.position.y=0.58; cabin.material=glassMat;
+  traffic.push({mesh:t,lane,speed:5+(i%4)*1.6});
+}
 // Car body and cabin
 const car= new (class {
   constructor(){
@@ -97,7 +109,7 @@ scene.activeCamera=camera;
 
 const keys={}; window.addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();});
 window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-let driving=false;
+let driving=false;\nlet weatherIndex=0;\nlet isNight=false;\nconst weatherModes=["SUNNY","CLOUDY","FOG"];
 const $=id=>document.getElementById(id);
 const hero=$("hero"),hud=$("hud"),touch=$("touchControls"),help=$("help");
 function setDriving(on){
@@ -109,6 +121,26 @@ function setDriving(on){
 $("driveBtn").addEventListener("click",()=>setDriving(true));
 $("exitBtn").addEventListener("click",()=>setDriving(false));
 $("howBtn").addEventListener("click",()=>{ $("toast").textContent="WASD / Arrow keys to drive · Touch controls on mobile"; $("toast").classList.add("show"); setTimeout(()=>$("toast").classList.remove("show"),3000); });
+$("environmentBtn").addEventListener("click",()=>{
+  weatherIndex=(weatherIndex+1)%weatherModes.length;
+  const mode=weatherModes[weatherIndex];
+  scene.fogDensity=mode==="FOG"?0.009:mode==="CLOUDY"?0.0045:0.0028;
+  hemi.intensity=mode==="CLOUDY"?0.55:(isNight?0.2:0.82);
+  sun.intensity=mode==="CLOUDY"?0.65:(isNight?0.12:1.25);
+  $("environmentBtn").textContent=mode;
+  $("toast").textContent="WEATHER · "+mode;
+  $("toast").classList.add("show"); setTimeout(()=>$("toast").classList.remove("show"),1800);
+});
+window.addEventListener("keydown",e=>{
+  if(e.key.toLowerCase()==="n"){
+    isNight=!isNight;
+    scene.clearColor=isNight?new Color4(0.035,0.055,0.10,1):new Color4(0.48,0.67,0.78,1);
+    scene.fogColor=isNight?new Color3(0.035,0.055,0.10):new Color3(0.48,0.67,0.78);
+    hemi.intensity=isNight?0.2:0.82; sun.intensity=isNight?0.12:1.25;
+    $("toast").textContent=isNight?"TIME · NIGHT":"TIME · DAY";
+    $("toast").classList.add("show"); setTimeout(()=>$("toast").classList.remove("show"),1800);
+  }
+});
 $("langBtn").addEventListener("click",()=>{
   const mm=$("langBtn").textContent==="မြန်မာ";
   $("langBtn").textContent=mm?"English":"မြန်မာ";
