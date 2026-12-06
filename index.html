@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090d13" />
+    <meta name="description" content="MDY Driving Simulator — explore the roads of Mandalay." />
+    <title>MDY Driving Simulator</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gameCanvas"></canvas>
+      <div class="vignette"></div>
+      <header class="topbar">
+        <div class="brand"><span class="brand-mark">MDY</span><span><b>DRIVING</b><small>MANDALAY · MYANMAR</small></span></div>
+        <div class="top-actions"><span class="live-dot"></span><span id="statusText">FREE ROAM · PROTOTYPE</span><button id="langBtn">မြန်မာ</button></div>
+      </header>
+      <section class="hero" id="hero">
+        <div class="eyebrow"><span></span> THE CITY IS YOURS</div>
+        <h1>MDY <em>DRIVING</em><br />SIMULATOR</h1>
+        <p id="intro">Discover Mandalay. Take the wheel. Drive your own story.</p>
+        <div class="hero-actions"><button class="primary" id="driveBtn">START DRIVING <span>↗</span></button><button class="secondary" id="howBtn">HOW TO DRIVE</button></div>
+        <div class="feature-line"><span>01 / OPEN WORLD</span><i></i><span>02 / FREE ROAM</span><i></i><span>03 / MANDALAY</span></div>
+      </section>
+      <section class="hud hidden" id="hud">
+        <div class="hud-left"><div class="hud-label">CURRENT LOCATION</div><strong>MANDALAY · CITY ROAD</strong><div class="hud-sub">FREE ROAM SESSION</div></div>
+        <div class="speed"><strong id="speedValue">000</strong><span>KM/H</span><small id="gearValue">GEAR · N</small></div>
+        <div class="hud-right"><div class="hud-label">VEHICLE STATUS</div><strong>ENGINE <span class="ok">● ONLINE</span></strong><div class="hud-sub">LIGHTS · AUTO</div><button id="exitBtn">EXIT DRIVE ×</button></div>
+      </section>
+      <div class="controls hidden" id="touchControls">
+        <div class="steer"><button data-key="a">◀</button><button data-key="d">▶</button></div>
+        <div class="pedals"><button data-key="s">BRAKE</button><button class="accelerate" data-key="w">ACCELERATE</button></div>
+      </div>
+      <div class="help hidden" id="help">W / ↑ ACCELERATE　 S / ↓ BRAKE　 A D / ← → STEER　 SPACE / HANDBRAKE</div>
+      <div class="toast" id="toast">Prototype environment loaded</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
