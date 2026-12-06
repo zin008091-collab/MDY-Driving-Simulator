@@ -109,7 +109,10 @@ scene.activeCamera=camera;
 
 const keys={}; window.addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();});
 window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-let driving=false;\nlet weatherIndex=0;\nlet isNight=false;\nconst weatherModes=["SUNNY","CLOUDY","FOG"];
+let driving=false;
+let weatherIndex=0;
+let isNight=false;
+const weatherModes=["SUNNY","CLOUDY","FOG"];
 const $=id=>document.getElementById(id);
 const hero=$("hero"),hud=$("hud"),touch=$("touchControls"),help=$("help");
 function setDriving(on){
