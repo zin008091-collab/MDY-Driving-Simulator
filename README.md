@@ -48,3 +48,6 @@ npm run dev
 6. **Release targets:** Android package, Windows build and browser deployment
 
 This is an early prototype, not the finished full-scale game. The map and systems will be expanded in stages; realistic city coverage and high-end graphics depend on suitable 3D assets and device performance. OpenStreetMap data, if added, will retain its required attribution and license notices.
+
+## Preview validation
+This branch is used for a Vercel preview deployment to verify the current prototype build.
