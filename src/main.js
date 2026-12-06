@@ -1,6 +1,7 @@
 import {
   Engine, Scene, Vector3, HemisphericLight, DirectionalLight, MeshBuilder,
-  StandardMaterial, Color3, FollowCamera, FreeCamera, Color4
+  StandardMaterial, Color3, FollowCamera, FreeCamera, Color4,
+  ShadowGenerator, DefaultRenderingPipeline
 } from "@babylonjs/core";
 import "./style.css";
 
@@ -16,12 +17,19 @@ const hemi = new HemisphericLight("skyLight", new Vector3(0, 1, 0), scene);
 hemi.intensity = 0.82;
 const sun = new DirectionalLight("sun", new Vector3(-0.45, -1, 0.3), scene);
 sun.position = new Vector3(30, 60, -20);
-sun.intensity = 1.25;
+sun.intensity = 1.35;
+sun.diffuse = new Color3(1, 0.91, 0.78);
+sun.specular = new Color3(1, 0.94, 0.84);
+scene.shadowsEnabled = true;
+const shadows = new ShadowGenerator(1024, sun);
+shadows.useBlurExponentialShadowMap = true;
+shadows.blurKernel = 16;
+shadows.setDarkness(0.28);
 
 function mat(name, color, roughness = 0.85) {
   const m = new StandardMaterial(name, scene);
   m.diffuseColor = Color3.FromHexString(color);
-  m.specularColor = new Color3(0.16, 0.16, 0.16);
+  m.specularColor = new Color3(0.24, 0.24, 0.24);
   m.roughness = roughness;
   return m;
 }
@@ -31,22 +39,30 @@ const grassMat = mat("grass", "#6c8960");
 const curbMat = mat("curb", "#b8b4a6");
 const buildingMats = ["#d6c6a7", "#c5b8a0", "#e1d7c5", "#b9c1bd", "#d2b8a6"].map((c,i)=>mat("building-"+i,c));
 const carMat = mat("vehicle-red", "#8e1715", 0.35);
-const glassMat = mat("glass", "#243846", 0.25);
+const glassMat = mat("glass", "#243846", 0.18);
+glassMat.alpha = 0.88;
 const darkMat = mat("tyres", "#17191c");
+const concreteMat = mat("concrete", "#aaa69a");
+const metalMat = mat("painted-metal", "#42494d", 0.42);
+const warmWindowMat = mat("warm-window", "#b6a078", 0.3);
+const lampMat = mat("lamp-glass", "#f4dca5", 0.2);
+const whitePaint = mat("vehicle-white-trim", "#e8e4d8", 0.35);
+const tailLampMat = mat("tail-lamps", "#b51f19", 0.28);
+const headLampMat = mat("head-lamps", "#fff0c4", 0.18);
 
-const ground = MeshBuilder.CreateGround("ground", { width: 500, height: 500 }, scene);
-ground.position.y = -0.14; ground.material = grassMat;
+const ground = MeshBuilder.CreateGround("ground", { width: 500, height: 500, subdivisions: 4 }, scene);
+ground.position.y = -0.14; ground.material = grassMat; ground.receiveShadows = true;
 const road = MeshBuilder.CreateGround("main-road", { width: 18, height: 420 }, scene);
-road.position.y = 0; road.material = roadMat;
+road.position.y = 0; road.material = roadMat; road.receiveShadows = true;
 const crossRoad = MeshBuilder.CreateGround("cross-road", { width: 240, height: 14 }, scene);
-crossRoad.position.y = 0.015; crossRoad.material = roadMat;
+crossRoad.position.y = 0.015; crossRoad.material = roadMat; crossRoad.receiveShadows = true;
 for (let z=-195; z<210; z+=12) {
   const dash = MeshBuilder.CreateBox("center-line", {width:0.22,height:0.035,depth:5},scene);
   dash.position.set(0,0.04,z); dash.material=lineMat;
 }
 for (let side of [-1,1]) {
   const sidewalk = MeshBuilder.CreateBox("sidewalk",{width:3,height:0.22,depth:420},scene);
-  sidewalk.position.set(side*10.5,0.02,0); sidewalk.material=curbMat;
+  sidewalk.position.set(side*10.5,0.02,0); sidewalk.material=curbMat; sidewalk.receiveShadows=true;
 }
 const buildings=[];
 for(let side of [-1,1]) {
@@ -55,14 +71,14 @@ for(let side of [-1,1]) {
     const b=MeshBuilder.CreateBox("Mandalay-building",{width,height,depth},scene);
     b.position.set(side*(18+Math.random()*10),height/2,z+(Math.random()*5-2.5));
     b.material=buildingMats[Math.floor(Math.random()*buildingMats.length)];
-    buildings.push(b);
+    b.receiveShadows = true; shadows.addShadowCaster(b); buildings.push(b);
     const roof=MeshBuilder.CreateBox("roof",{width:width+0.25,height:0.35,depth:depth+0.25},scene);
-    roof.position.set(b.position.x,height+0.12,b.position.z); roof.material=mat("roof-"+buildings.length,"#77746e");
+    roof.position.set(b.position.x,height+0.12,b.position.z); roof.material=mat("roof-"+buildings.length,"#77746e"); roof.receiveShadows=true; shadows.addShadowCaster(roof);
     for(let floor=1;floor<Math.min(4,Math.floor(height/4));floor++){
       for(let wx of [-1,1]) {
         const win=MeshBuilder.CreateBox("window",{width:0.12,height:1.2,depth:1.5},scene);
         win.position.set(b.position.x+wx*(width/2+0.07),floor*3.2,b.position.z+(Math.random()-0.5)*depth*0.65);
-        win.material=glassMat;
+        win.material=Math.random()>0.72?warmWindowMat:glassMat;
       }
     }
   }
@@ -72,9 +88,28 @@ const trunkMat=mat("tree-trunk","#62452f"), leafMat=mat("tree-leaves","#426b43")
 for(let side of [-1,1]) for(let z=-180;z<190;z+=28){
   const x=side*(13+Math.random()*2);
   const trunk=MeshBuilder.CreateCylinder("tree-trunk",{height:3,diameter:0.45},scene);
-  trunk.position.set(x,1.5,z); trunk.material=trunkMat;
+  trunk.position.set(x,1.5,z); trunk.material=trunkMat; shadows.addShadowCaster(trunk);
   const crown=MeshBuilder.CreateSphere("tree-crown",{diameter:4.5,segments:8},scene);
-  crown.position.set(x,4,z); crown.material=leafMat;
+  crown.position.set(x,4,z); crown.material=leafMat; shadows.addShadowCaster(crown);
+}
+// Street furniture and facade detail help break the repeated block shapes.
+const signMat = mat("shop-sign", "#6c3025", 0.55);
+const poleMat = mat("street-pole", "#555b5d", 0.48);
+for (let side of [-1,1]) {
+  for (let z=-170; z<180; z+=38) {
+    const pole = MeshBuilder.CreateCylinder("street-light-pole", {height:7.2,diameter:0.16,tessellation:10}, scene);
+    pole.position.set(side*12.2,3.6,z); pole.material=poleMat; shadows.addShadowCaster(pole);
+    const arm = MeshBuilder.CreateBox("street-light-arm", {width:1.3,height:0.12,depth:0.12}, scene);
+    arm.position.set(side*11.7,7.0,z); arm.material=poleMat;
+    const lamp = MeshBuilder.CreateBox("street-light-head", {width:0.48,height:0.16,depth:0.28}, scene);
+    lamp.position.set(side*11.15,6.96,z); lamp.material=lampMat;
+  }
+  for (let z=-185; z<190; z+=19) {
+    const shop = MeshBuilder.CreateBox("shop-front", {width:0.12,height:1.65,depth:5.2}, scene);
+    shop.position.set(side*22.05,1.15,z); shop.material=signMat;
+    const awning = MeshBuilder.CreateBox("shop-awning", {width:1.0,height:0.16,depth:5.6}, scene);
+    awning.position.set(side*21.55,2.2,z); awning.material=whitePaint;
+  }
 }
 // Lightweight traffic vehicles for the first city prototype
 const trafficMats = ["#d9d9d2", "#26394a", "#b34b32", "#d5ad54"].map((c,i)=>mat("traffic-"+i,c,0.4));
@@ -83,7 +118,7 @@ for(let i=0;i<8;i++){
   const lane=i%2===0?-3.2:3.2;
   const t=MeshBuilder.CreateBox("traffic-car-"+i,{width:1.75,height:0.72,depth:3.5},scene);
   t.position.set(lane,0.58,-175+i*48);
-  t.material=trafficMats[i%trafficMats.length];
+  t.material=trafficMats[i%trafficMats.length]; shadows.addShadowCaster(t);
   const cabin=MeshBuilder.CreateBox("traffic-cabin-"+i,{width:1.42,height:0.55,depth:1.65},scene);
   cabin.parent=t; cabin.position.y=0.58; cabin.material=glassMat;
   traffic.push({mesh:t,lane,speed:5+(i%4)*1.6});
@@ -92,7 +127,7 @@ for(let i=0;i<8;i++){
 const car= new (class {
   constructor(){
     this.root=MeshBuilder.CreateBox("car-root",{width:2.05,height:0.75,depth:4.2},scene);
-    this.root.position.set(0,0.78,-55); this.root.material=carMat;
+    this.root.position.set(0,0.78,-55); this.root.material=carMat; shadows.addShadowCaster(this.root);
     this.cabin=MeshBuilder.CreateBox("cabin",{width:1.65,height:0.78,depth:2.05},scene);
     this.cabin.parent=this.root; this.cabin.position.set(0,0.68,-0.15); this.cabin.material=glassMat;
     this.wheels=[];
@@ -103,9 +138,37 @@ const car= new (class {
     this.speed=0; this.yaw=0; this.steer=0;
   }
 })();
+// Vehicle details: glass, bumpers, grille, mirrors, headlamps and tail lamps.
+function carPart(name, size, pos, material) {
+  const part = MeshBuilder.CreateBox(name, size, scene);
+  part.parent = car.root; part.position.set(pos[0], pos[1], pos[2]); part.material = material;
+  return part;
+}
+carPart("front-bumper", {width:2.08,height:0.18,depth:0.22}, [0,-0.13,2.08], metalMat);
+carPart("rear-bumper", {width:2.08,height:0.18,depth:0.22}, [0,-0.13,-2.08], metalMat);
+carPart("front-grille", {width:0.78,height:0.24,depth:0.035}, [0,0.02,2.205], darkMat);
+for (const x of [-0.72,0.72]) {
+  carPart("headlamp", {width:0.42,height:0.22,depth:0.045}, [x,0.18,2.18], headLampMat);
+  carPart("tail-lamp", {width:0.38,height:0.25,depth:0.045}, [x,0.18,-2.18], tailLampMat);
+  const mirror = MeshBuilder.CreateBox("side-mirror", {width:0.22,height:0.16,depth:0.32}, scene);
+  mirror.parent=car.root; mirror.position.set(x*1.28,0.55,0.55); mirror.material=metalMat;
+}
+carPart("hood-highlight", {width:1.35,height:0.025,depth:0.9}, [0,0.39,1.3], whitePaint);
 const camera=new FollowCamera("follow-camera",new Vector3(0,6,-65),scene);
-camera.lockedTarget=car.root; camera.radius=11; camera.heightOffset=4.2; camera.rotationOffset=180; camera.cameraAcceleration=0.06; camera.maxCameraSpeed=30; camera.attachControl(canvas,true);
+camera.lockedTarget=car.root; camera.radius=12; camera.heightOffset=4.5; camera.rotationOffset=180; camera.cameraAcceleration=0.06; camera.maxCameraSpeed=30; camera.attachControl(canvas,true);
 scene.activeCamera=camera;
+const pipeline = new DefaultRenderingPipeline("mdy-cinematic-pipeline", true, scene, [camera]);
+pipeline.fxaaEnabled = true;
+pipeline.samples = 2;
+pipeline.bloomEnabled = true;
+pipeline.bloomThreshold = 0.82;
+pipeline.bloomWeight = 0.12;
+pipeline.bloomKernel = 48;
+pipeline.imageProcessingEnabled = true;
+pipeline.imageProcessing.contrast = 1.12;
+pipeline.imageProcessing.exposure = 1.08;
+pipeline.imageProcessing.toneMappingEnabled = true;
+pipeline.imageProcessing.toneMappingType = 1;
 
 const keys={}; window.addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();});
 window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
